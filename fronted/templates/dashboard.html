@@ -1,0 +1,357 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui-modals.css') }}">
+</head> 
+<body>
+    <header class="header">
+        <h1>Task Dashboard</h1>
+        <ul>  
+       
+        <li> <a href="/profile" class="profile-link">Profile</a></li>
+        <li> <a href="/logout" class="logout-link">Logout</a></li>
+     
+         </ul>
+
+    </header>
+   
+    <div class="card search-assign-card">
+        <h3>Search users & assign tasks</h3>
+        <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1rem;">Find teammates to assign a task. Select a user, then choose a task and Assign or Assign & Notify.</p>
+        <div class="search-input-wrap">
+            <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input type="text" id="userSearchInput" placeholder="Search by username (min 2 characters)..." autocomplete="off">
+            <div class="search-results" id="searchResults"></div>
+        </div>
+        <div class="assign-to-panel" id="assignToPanel">
+            <h4 id="assignToTitle">Assign a task to <span id="assignToUsername"></span></h4>
+            <select class="assign-task-select" id="assignTaskSelect">
+                <option value="">Select a task</option>
+                {% for task in tasks %}
+                <option value="{{ task['id'] }}">{{ task['title'] }}</option>
+                {% endfor %}
+            </select>    
+            <div class="assign-actions-inline">
+                <button type="button" class="btn-assign" id="btnAssign">Assign</button>
+                <button type="button" class="btn-assign btn-assign-notify" id="btnAssignNotify">Assign & Notify</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Add new task</h3>
+        <form action="{{ url_for('add_task') }}" method="POST" enctype="multipart/form-data">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="title">Title</label>
+                    <input type="text" id="title" name="title" placeholder="Task title" required>
+                </div>
+                <div class="form-group">
+                    <label for="priority">Priority</label>
+                    <select id="priority" name="priority">
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group full-width">
+                    <label for="description">Description</label>
+                    <input type="text" id="description" name="description" placeholder="description">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group full-width">
+                    
+                    <label for="image">Image (optional)</label>
+                    <input type="file" id="image" name="image" accept="image/*" multiple >
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="due_date">Due date</label>
+                    <input type="date" id="due_date" name="due_date"> 
+                </div>
+                <div class="form-group" style="display: flex; align-items: flex-end;">
+                    <button type="submit" class="btn-add">Add task</button>
+                </div>  
+            </div>
+        </form>
+
+        <div class="image-preview-card" id="imagePreviewCard" >
+            <h4>Image preview</h4>
+            <div class="image-preview-body">
+                <p id="imagePreviewText" class="image-preview-placeholder">No image selected yet.</p>
+                <img id="imagePreviewImg" alt="Selected image preview" style="display: none;">
+            </div>
+        </div>
+    </div>
+
+    {% if assigned_tasks %}
+    <div class="card assigned-section image-gallery-card">
+        <h3>Assigned to you</h3>
+        <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1rem;">Tasks your buddies assigned to you.</p>
+        <div class="assigned-grid">
+            {% for task in assigned_tasks %}
+            <div class="assigned-card">
+                <div class="assigned-card-header">
+                    <span class="assigned-card-title">{{ task['title'] }}</span>
+                    <span class="priority priority-{{ task.get('priority_display') or task.get('priority') or 'Medium' }}">{{ task.get('priority_display') or task.get('priority') or 'Medium' }}</span>
+                </div>
+                <div class="assigned-card-meta">
+                    {% set buddy = task.get('owner_username') or 'Someone' %}
+                    <span class="buddy-badge">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
+                        {{ buddy }}
+                    </span>
+                    {% if task.get('due_date') %}
+                    &nbsp;· Due {{ task['due_date'] }}
+                    {% endif %}
+                </div>
+                {% if task.get('description') %}
+                <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.75rem;">{{ task['description'][:80] }}{% if task['description']|length > 80 %}…{% endif %}</p>
+                {% endif %}
+                <div class="assigned-card-actions">
+                    <a href="{{ url_for('view_assigned_task', task_id=task['id']) }}">View task</a>
+                    {% if not task.get('is_completed') %}
+                    <button type="button" class="btn-complete-inform btn-complete-assigned" data-task-id="{{ task['id'] }}" data-owner="{{ buddy }}">Yes, task is completed</button>
+                    {% else %}
+                    <span class="status-done" style="color: #4ade80; font-size: 0.85rem;">✓ Completed</span>
+                    {% endif %}
+                    <button type="button" class="btn-notify-buddy" data-owner="{{ buddy }}" data-task-id="{{ task['id'] }}">Notify buddy</button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card" style="padding: 0; overflow: hidden;">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Description</th>
+                        <th>Image</th>
+                        <th>Priority</th>
+                        <th>Due date</th>
+                        <th>Assigned to</th>
+                        <th>Notified</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if tasks %}
+                    {% for task in tasks %}
+                    <tr>
+                        <td>{{ task['id'] }}</td>
+                        <td>{{ task['title'] }}</td> 
+                        <td>{{ task['description'] or '—' }}</td> 
+                       <td>
+                    {% set imgs = task.get('task_images') or [] %}
+                    {% if imgs or task.get('image_url') %}
+                        <a href="{{ url_for('image_task', task_id=task['id']) }}" class="image-card image-card-link" title="View images ({{ imgs|length if imgs else 1 }})">
+                            {% if task.get('image_url') %}
+                                <img src="{{ task['image_url'] }}" alt="Image for {{ task['title'] }}" style="width:80px; height:60px; object-fit: cover;">
+                            {% else %}
+                                <img src="{{ url_for('static', filename='images/images.png') }}" alt="Default" style="width:80px;">
+                            {% endif %}
+                            <span class="image-count">{% if imgs %}{{ imgs|length }}{% else %}1{% endif %} img</span>
+                        </a>
+                    {% else %}
+                        —
+                    {% endif %}
+                        </td>
+                        <td><span class="priority priority-{{ task.get('priority_display') or task.get('priority') or 'Medium' }}">{{ task.get('priority_display') or task.get('priority') or 'Medium' }}</span></td>
+                        <td>{{ task['due_date'] or '—' }}</td>
+                        <td class="table-assigned-col">
+                            {% if task.get('assigned_to_username') %}
+                                <span class="buddy-badge">{{ task['assigned_to_username'] }}</span>
+                            {% else %}
+                                —
+                            {% endif %}  
+                        </td>
+                        <td>
+                            {% if task.get('assignee_notified_at') %}
+                                <span class="notified-badge" title="Assignee notified you on {{ task['assignee_notified_at'] }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>
+                                    Notified
+                                </span>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>                 
+                            <span class="status {{ 'completed' if task['is_completed'] else 'pending' }}">
+                                {{ '✓ Completed' if task['is_completed'] else 'Pending' }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="actions">
+                                <a href="{{ url_for('read_task', task_id=task['id']) }}">Read</a>
+                                <a href="{{ url_for('modify_task', task_id=task['id']) }}">Edit</a>
+                                <a href="#" class="assign-link btn-assign-task" data-task-id="{{ task['id'] }}" data-task-title="{{ task['title'] }}">Assign</a>
+                                {% if (task.get('task_images') or task.get('image_url')) %}
+                                <a href="{{ url_for('image_task', task_id=task['id']) }}" class="action-view-images" title="View images">Images</a>
+                                {% endif %}
+                                {% if task.get('is_completed') and task.get('assigned_to_username') %}
+                                <a href="#" class="link-mark-incomplete btn-mark-incomplete" data-task-id="{{ task['id'] }}">Mark incomplete</a>
+                                {% endif %}
+                                <a href="{{ url_for('remove_task', task_id=task['id']) }}" class="remove btn-remove" data-title="{{ task['title'] }}">Remove</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}  
+                    {% else %}
+                    <tr>
+                        <td colspan="10" class="empty-state">No tasks yet. Add one above.</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if tasks %}
+  <div class="card image-gallery-card">
+    <h3>Task images</h3>
+    <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1rem;">Select multiple images when adding a task. Click image to view, ✕ to remove. Add more via Edit task page.</p>
+    <div class="image-grid">
+        {% for task in tasks %}
+            {% set task_images_list = task.get('task_images') or [] %}
+            {% if task_images_list %}          
+                {% for img in task_images_list %}
+                <div class="image-card image-card-wrapper" style="position: relative; display: inline-block;">
+                    <a href="{{ url_for('image_task', task_id=task['id'],img_idx=loop.index0)}}" class="image-card image-card-link" title="View full image">
+                        {% if img.get('image_url') %}
+                            <img src="{{ img['image_url'] }}" alt="Image for {{ task['title'] }}" style="width:100px; height:100px; object-fit: cover;">
+                        {% else %}
+                            <img src="{{ url_for('static', filename='images/images.png') }}" alt="Default" style="width:100px;">
+                        {% endif %}
+                        <div class="image-card-title">{{ task['title'] }}</div>  
+                    </a>
+                    
+                    {% if img.get('id') %}
+                    <form action="{{ url_for('delete_image', image_id=img['id']) }}" method="POST" class="image-delete-form js-image-delete-form"
+                          style="position: absolute; top: -5px; right: -5px;" data-task-title="{{ task['title'] }}">
+                        <button type="submit" class="btn-delete-small" title="Delete image">✕</button> 
+                    </form>           
+                    {% endif %}        
+                </div>
+                {% endfor %}
+            {% elif task.get('image_url') %}
+                <div class="image-card image-card-wrapper" style="position: relative; display: inline-block;">
+                    <a href="{{ url_for('image_task', task_id=task['id']) }}" class="image-card image-card-link" title="View full image">
+                        <img src="{{ task['image_url'] }}" alt="Image for {{ task['title'] }}" style="width:100px; height:100px; object-fit: cover;">
+                        <div class="image-card-title">{{ task['title'] }}</div>
+                    </a>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+    {% endif %}  
+
+    <div class="modal-overlay" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-dialog">
+            <div class="modal-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+            </div>
+            <h4 id="modalTitle">Delete task?</h4>
+            <p>This action cannot be undone. <span id="modalTaskTitle" class="task-title-preview"></span></p>
+            <div class="modal-actions">
+                <button type="button" class="modal-btn-cancel" id="modalCancel">Cancel</button>
+                <button type="button" class="modal-btn-delete" id="modalConfirm">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-wrap" id="completeToast" aria-live="polite">
+        <div class="toast-success">
+            <span class="toast-success-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+            </span>
+            <span id="completeToastMessage">Task completed. Assigner has been informed.</span>
+        </div>
+    </div>
+    <div class="toast-wrap" id="incompleteToast" aria-live="polite">
+        <div class="toast-success toast-info">
+            <span class="toast-success-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+                </svg>
+            </span>
+            <span id="incompleteToastMessage">Task set to incomplete.</span>
+        </div>
+    </div>
+    <div class="toast-wrap" id="notifyBuddyToast" aria-live="polite">
+        <div class="toast-success toast-notify">
+            <span class="toast-success-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+                </svg>
+            </span>
+            <span id="notifyBuddyToastMessage">Notification sent to assigner.</span>
+        </div>
+    </div>
+
+    <div class="ui-modal-overlay" id="imageDeleteModal" role="dialog" aria-modal="true" aria-labelledby="imageDeleteModalTitle">
+        <div class="ui-modal-dialog">
+            <h4 id="imageDeleteModalTitle">Remove image?</h4>
+            <p id="imageDeleteModalText">This image will be removed from the task.</p>
+            <div class="ui-modal-actions">
+                <button type="button" class="ui-modal-btn ui-modal-btn-cancel" id="imageDeleteModalCancel">Cancel</button>
+                <form id="imageDeleteModalForm" method="POST" style="display:inline;">
+                    <button type="submit" class="ui-modal-btn ui-modal-btn-confirm">Remove</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="ui-toast-error" id="errorToast" aria-live="polite">
+        <div class="toast-inner">
+            <span class="toast-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg></span>
+            <span id="errorToastMessage">Something went wrong.</span>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="assignModal" role="dialog" aria-modal="true" aria-labelledby="assignModalTitle">
+        <div class="modal-dialog" style="max-width: 440px;">
+            <h4 id="assignModalTitle">Assign task</h4>
+            <p id="assignModalTaskTitle" class="task-title-preview" style="margin-bottom: 1rem;"></p>
+            <div class="search-input-wrap" style="max-width: none;">
+                <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+                <input type="text" id="assignModalSearch" placeholder="Search user to assign..." autocomplete="off">
+                <div class="search-results" id="assignModalResults"></div>
+            </div>
+            <p id="assignModalSelected" style="font-size: 0.85rem; color: #94a3b8; margin: 0.75rem 0 0 0;"></p>
+            <div class="modal-actions" style="margin-top: 1.25rem;">
+                <button type="button" class="modal-btn-cancel" id="assignModalCancel">Cancel</button>
+                <button type="button" class="btn-assign" id="assignModalDoAssign">Assign</button>
+                <button type="button" class="btn-assign btn-assign-notify" id="assignModalDoNotify">Assign & Notify</button>
+            </div>
+        </div>
+    </div>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

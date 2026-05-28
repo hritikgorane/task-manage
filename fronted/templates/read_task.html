@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task — {{ task.title }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='read_task.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui-modals.css') }}">
+</head>
+<body class="page-center">
+    <div class="page-center-inner">
+    <header class="header">
+        <h1>Task details</h1>
+        <a href="{{ url_for('dashboard') }}" class="back-link">← Back to dashboard</a>
+    </header>
+    <div class="card">
+        <h2>{{ task.title }}</h2>
+        <div class="field">
+            <label>Description</label>
+            <div class="value {{ 'empty' if not task.get('description') else '' }}">{{ task.description or '—' }}</div>
+        </div>
+        <div class="field">
+            <label>Priority</label>
+            <div class="value">
+                {% set p = task.get('priority') or 'M' %}
+                <span class="priority-badge priority-{{ p }}">
+                    {% if p == 'L' %}Low{% elif p == 'M' %}Medium{% elif p == 'H' %}High{% else %}{{ p }}{% endif %}
+                </span>
+            </div>
+        </div>
+        <div class="field">
+            <label>Due date</label>
+            <div class="value {{ 'empty' if not task.get('due_date') else '' }}">{{ task.due_date or '—' }}</div>
+        </div>
+        <div class="field">
+            <label>Status</label>
+            <div class="value">
+                <span class="status-badge {{ 'completed' if task.get('is_completed') else 'pending' }}">
+                    {{ '✓ Completed' if task.get('is_completed') else 'Pending' }}
+                </span>
+            </div>
+        </div>
+        {% set task_imgs = task.get('task_images') or [] %}
+        {% set main_img = task.get('image_url') %}
+        {% if task_imgs or main_img %}
+        <div class="field field-images">
+            <label>Images</label>
+            <div class="read-task-image-grid">
+                {% for img in task_imgs %}
+                    {% if img.get('image_url') %}
+                    <a href="{{ url_for('image_task', task_id=task['id']) }}" class="read-task-img-card" title="View all images">
+                        <img src="{{ img['image_url'] }}" alt="Task image">
+                    </a>
+                    {% endif %}
+                {% endfor %}
+                {% if not task_imgs and main_img %}
+                <a href="{{ url_for('image_task', task_id=task['id']) }}" class="read-task-img-card" title="View image">
+                    <img src="{{ main_img }}" alt="Task image">
+                </a>
+                {% endif %}
+            </div>
+            <a href="{{ url_for('image_task', task_id=task['id']) }}" class="view-images-link">View all images →</a>
+        </div>
+        {% endif %}
+        {% if task.get('created_at') %}
+        <div class="field">
+            <label>Created</label>
+            <div class="value">{{ task.created_at }}</div>
+        </div>
+        {% endif %}
+    </div>
+    </div>
+</body>
+</html>

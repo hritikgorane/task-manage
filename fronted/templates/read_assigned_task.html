@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assigned task — {{ task.title }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='read_assigned_task.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui-modals.css') }}">
+</head>
+<body class="page-center">
+    <div class="page-center-inner">
+    <header class="header">
+        <h1>Assigned task</h1>
+        <a href="{{ url_for('dashboard') }}" class="back-link">← Back to dashboard</a>
+    </header>
+
+    <div class="card hero-card">
+        {% set buddy = task.get('owner_username') or 'Someone' %}
+        <div class="hero-badge">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+            </svg>
+            Assigned to you by <span class="assigner">@{{ buddy }}</span>
+        </div>
+        <h2>{{ task.title }}</h2>
+        <div class="meta-row">
+            {% set p = task.get('priority_display') or task.get('priority') or 'Medium' %}
+            <span class="priority-badge priority-{{ p }}">{{ p }}</span>
+            <span class="status-badge {{ 'completed' if task.get('is_completed') else 'pending' }}">
+                {{ '✓ Completed' if task.get('is_completed') else '○ Pending' }}
+            </span>
+            {% if task.get('due_date') %}
+            <span class="due-badge">Due {{ task.due_date }}</span>
+            {% endif %}
+        </div>
+        <div class="field">
+            <label>Description</label>
+            <div class="value {{ 'empty' if not task.get('description') else '' }}">{{ task.description or 'No description.' }}</div>
+        </div>
+        {% set img = task.get('image_url') or task.get('image') %}
+        {% if img %}
+        <div class="field">
+            <label>Image</label>
+            <div class="task-image-wrap">
+                <img src="{{ img }}" alt="Task image for {{ task.title }}">
+            </div>
+        </div>
+        {% endif %}
+        {% if task.get('assigned_at') %}
+        <div class="field">
+            <label>Assigned on</label>
+            <div class="value">{{ task.assigned_at }}</div>
+        </div>
+        {% endif %}
+        <div class="footer-actions">
+            <a href="{{ url_for('dashboard') }}">← Back to dashboard</a>
+            {% if not task.get('is_completed') %}
+            <button type="button" class="btn-complete-inform" id="btnCompleteInform" data-task-id="{{ task['id'] }}" data-owner="{{ buddy }}">Yes, task is completed</button>
+            {% endif %}
+        </div>
+    </div>
+    <div class="ui-toast-error" id="errorToast" aria-live="polite">
+        <div class="toast-inner">
+            <span class="toast-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg></span>
+            <span id="errorToastMessage">Something went wrong.</span>
+        </div>
+    </div>
+    <div class="toast-wrap" id="completeToast" aria-live="polite">
+        <div class="toast-success">
+            <span class="toast-success-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+            </span>
+            <span id="completeToastMessage">Task completed. Assigner has been informed.</span>
+        </div>
+    </div>
+    </div>
+    {% if not task.get('is_completed') %}
+    <script src="{{ url_for('static', filename='js/read_assigned_task.js') }}"></script>
+    {% endif %}
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit task</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='edit_task.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui-modals.css') }}">
+</head>
+<body class="page-center">    
+    <div class="page-center-inner">
+    <header class="header">
+        <h1>Edit task</h1>
+        <a href="{{ url_for('dashboard') }}" class="back-link">← Back to dashboard</a>
+    </header>
+    <div class="card">
+        <h2>{{ task.title }}</h2>
+        <form action="{{ url_for('modify_task', task_id=task['id']) }}" method="POST" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="title">Title</label>
+                <input type="text" id="title" name="title" value="{{ task.title or '' }}" required>
+            </div>
+            <div class="form-group">
+                <label for="description">Description</label>
+                <input type="text" id="description" name="description" value="{{ task.description or '' }}" placeholder="Optional">
+            </div>
+             <div class="form-row">
+                <div class="form-group full-width">
+                    <label for="image">Add or update images (optional)</label>
+                    <input type="file" id="image" name="image" accept="image/*" multiple>
+                    <small style="color: #94a3b8; font-size: 0.8rem;">Select multiple images. They will be saved locally and in the database.</small>
+                </div>
+            </div>
+                       
+            <div class="form-group">
+                <label for="priority">Priority</label>
+                <select id="priority" name="priority">
+                    <option value="Low" {{ 'selected' if task.get('priority') == 'L' else '' }}>Low</option>
+                    <option value="Medium" {{ 'selected' if task.get('priority') == 'M' else '' }}>Medium</option>
+                    <option value="High" {{ 'selected' if task.get('priority') == 'H' else '' }}>High</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="due_date">Due date</label>
+                <input type="date" id="due_date" name="due_date" value="{{ task.due_date or '' }}">
+            </div>
+            <div class="form-group">
+                <label class="checkbox-row">
+                    <input type="checkbox" name="is_completed" {{ 'checked' if task.get('is_completed') else '' }}>
+                    <span>Completed</span>
+                </label>
+            </div>
+            <button type="submit" class="btn-save">Save changes</button>
+        </form>
+        <hr style="margin: 1.5rem 0; border-color: rgba(255,255,255,0.1);">
+        <h4 style="font-size: 1rem; margin-bottom: 0.75rem;">Or add more images only</h4>
+        <form action="{{ url_for('upload_action', task_id=task['id']) }}" method="POST" enctype="multipart/form-data" style="display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap;">
+            <input type="file" name="images" accept="image/*" multiple required>
+            <button type="submit" class="btn-save" style="margin: 0;">Upload images</button>
+        </form>
+    </div>
+    </div>
+</body>
+</html>

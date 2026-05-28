@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ task_title|default('Task image') }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='imgine.css') }}">
+</head>
+<body>
+    <header class="img-header">
+        <a href="{{ url_for('dashboard') }}" class="img-back">← Dashboard</a>
+        <h1>{{ task_title }}</h1>
+        <span class="img-counter" id="imgCounter">1 / {{ all_images|length }}</span>
+    </header>
+
+    <main class="img-modal-view">
+        <div class="img-viewport" id="imgViewport">
+            <img id="mainImage" src="{{ all_images[0] if all_images else '' }}" alt="{{ task_title }}">
+            <button type="button" class="img-nav img-prev" id="btnPrev" aria-label="Previous image">‹</button>
+            <button type="button" class="img-nav img-next" id="btnNext" aria-label="Next image">›</button>
+        </div>
+        <div class="img-thumbs">
+            {% for url in all_images %}
+            <button type="button" class="img-thumb {% if loop.first %}active{% endif %}" data-index="{{ loop.index0 }}" aria-label="Image {{ loop.index }}">
+                <img src="{{ url }}" alt="Thumb {{ loop.index }}">
+            </button>
+            {% endfor %}
+        </div>
+    </main>
+
+    <script>
+
+
+    (function () {
+        var images = {{ all_images | tojson }};
+        var current = {{start_index | default(0)}};  
+
+        var mainImg = document.getElementById('mainImage');
+        var btnPrev = document.getElementById('btnPrev');
+        var btnNext = document.getElementById('btnNext');
+        var counter = document.getElementById('imgCounter');
+        var thumbs = document.querySelectorAll('.img-thumb');
+
+        function show(i) {
+            current = ((i % images.length) + images.length) % images.length;
+            mainImg.src = images[current];
+            counter.textContent = (current + 1) + ' / ' + images.length;
+
+            thumbs.forEach(function (t, idx) { t.classList.toggle('active', idx === current); });
+            btnPrev.style.visibility = images.length > 1 ? 'visible' : 'hidden';
+            btnNext.style.visibility = images.length > 1 ? 'visible' : 'hidden';
+        }
+
+
+        if (btnPrev) btnPrev.addEventListener('click', function () { show(current - 1); });
+        if (btnNext) btnNext.addEventListener('click', function () { show(current + 1); });
+        thumbs.forEach(function (t) {
+            t.addEventListener('click', function () { show(parseInt(t.dataset.index, 10)); });
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowLeft') show(current - 1);
+            if (e.key === 'ArrowRight') show(current + 1);
+        });
+         show(current);
+    })();
+    </script>   
+</body>   
+</html>
